@@ -13,13 +13,19 @@ let gameState = {
     isStarted: false,
     currentPlayer: 'blue',
     selectedPlayer: 'blue',
+    // activePlayers defines the turn order depending on selected player count
+    activePlayers: ['blue','red'],
     scores: {
         blue: 0,
-        red: 0
+        red: 0,
+        green: 0,
+        black: 0
     },
     avatars: {
         blue: null,
-        red: null
+        red: null,
+        green: null,
+        black: null
     },
     horizontalLines: [], // Array to track horizontal lines
     verticalLines: [],   // Array to track vertical lines
@@ -31,17 +37,29 @@ let gameState = {
 const gameBoard = document.getElementById('gameBoard');
 const scoreBlue = document.getElementById('scoreBlue');
 const scoreRed = document.getElementById('scoreRed');
+const scoreGreen = document.getElementById('scoreGreen');
+const scoreBlack = document.getElementById('scoreBlack');
 const currentTurn = document.getElementById('currentTurn');
 const gameStatus = document.getElementById('gameStatus');
 const btnStart = document.getElementById('btnStart');
 const btnRestart = document.getElementById('btnRestart');
 const btnBlue = document.getElementById('btnBlue');
 const btnRed = document.getElementById('btnRed');
+const btnBlack = document.getElementById('btnBlack');
+const btnGreen = document.getElementById('btnGreen');
 
 // Initialize game when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
     initializeGame();
 });
+
+// Mapping color => label
+const PLAYER_LABELS = {
+    blue: 'Azul',
+    red: 'Vermelho',
+    green: 'Verde',
+    black: 'Preto'
+};
 
 /**
  * Initialize the game board
@@ -51,6 +69,10 @@ function initializeGame() {
     // Apply any configured avatars to the UI and update display
     applyAvatarToUI('blue');
     applyAvatarToUI('red');
+    applyAvatarToUI('green');
+    applyAvatarToUI('black');
+    // ensure UI visibility matches current activePlayers
+    updatePlayerUIVisibility();
     updateDisplay();
     // Create cursor-follow avatar indicator and attach events to game board
     createCursorAvatar();
@@ -171,13 +193,14 @@ function handleLineClick(line, direction, row, col) {
     const squaresCompleted = checkForCompletedSquares(row, col, direction);
     
     if (squaresCompleted > 0) {
-        // Player gets another turn if they completed a square
-        updateStatus(`${gameState.currentPlayer === 'blue' ? 'Azul' : 'Vermelho'} completou ${squaresCompleted} quadrado(s) e joga novamente!`, 'success');
+        // Player completed square(s) — award points and keep the turn
+        updateStatus(`${PLAYER_LABELS[gameState.currentPlayer] || gameState.currentPlayer} completou ${squaresCompleted} quadrado(s) e joga novamente.`, 'success');
+        // Do NOT switch player; player plays again
     } else {
-        // Switch to other player
+        // No square completed: pass to next player
         switchPlayer();
     }
-    
+
     // Check if game is over
     checkGameOver();
 }
@@ -276,7 +299,12 @@ function completeSquare(row, col, player) {
  * Switch to the other player
  */
 function switchPlayer() {
-    gameState.currentPlayer = gameState.currentPlayer === 'blue' ? 'red' : 'blue';
+    // rotate through activePlayers
+    const list = gameState.activePlayers;
+    if (!list || list.length === 0) return;
+    const idx = list.indexOf(gameState.currentPlayer);
+    const next = idx === -1 ? 0 : (idx + 1) % list.length;
+    gameState.currentPlayer = list[next];
     updateDisplay();
 }
 
@@ -300,24 +328,30 @@ function endGame() {
     btnRestart.disabled = true;
     
     const winnerContent = document.getElementById('winnerContent');
-    
-    if (gameState.scores.blue > gameState.scores.red) {
-        winnerContent.innerHTML = `
-            <div class="winner-trophy">🏆</div>
-            <div class="winner-text text-primary">Jogador Azul Venceu!</div>
-            <div class="winner-score">Placar: ${gameState.scores.blue} - ${gameState.scores.red}</div>
-        `;
-    } else if (gameState.scores.red > gameState.scores.blue) {
-        winnerContent.innerHTML = `
-            <div class="winner-trophy">🏆</div>
-            <div class="winner-text text-danger">Jogador Vermelho Venceu!</div>
-            <div class="winner-score">Placar: ${gameState.scores.red} - ${gameState.scores.blue}</div>
-        `;
-    } else {
+    // Determine winner among active players
+    const active = gameState.activePlayers && gameState.activePlayers.length ? gameState.activePlayers : ['blue','red'];
+    let best = null;
+    active.forEach(c => {
+        const sc = gameState.scores[c] || 0;
+        if (best === null || sc > best.score) best = { color: c, score: sc };
+    });
+    // Check for ties
+    const topScore = best ? best.score : 0;
+    const tied = active.filter(c => (gameState.scores[c] || 0) === topScore);
+    if (tied.length > 1) {
+        // Draw
         winnerContent.innerHTML = `
             <div class="winner-trophy">🤝</div>
             <div class="draw-text">Empate!</div>
-            <div class="winner-score">Placar: ${gameState.scores.blue} - ${gameState.scores.red}</div>
+            <div class="winner-score">Placar: ${active.map(c => `${PLAYER_LABELS[c]} ${gameState.scores[c]||0}`).join(' - ')}</div>
+        `;
+    } else {
+        const winner = best.color;
+        const label = PLAYER_LABELS[winner] || winner;
+        winnerContent.innerHTML = `
+            <div class="winner-trophy">🏆</div>
+            <div class="winner-text">Jogador ${label} Venceu!</div>
+            <div class="winner-score">Placar: ${active.map(c => `${PLAYER_LABELS[c]} ${gameState.scores[c]||0}`).join(' - ')}</div>
         `;
     }
     
@@ -335,7 +369,12 @@ function startGame() {
     if (gameState.isStarted) return;
     
     gameState.isStarted = true;
-    gameState.currentPlayer = gameState.selectedPlayer;
+    // Ensure selectedPlayer is in activePlayers
+    if (!gameState.activePlayers.includes(gameState.selectedPlayer)) {
+        gameState.currentPlayer = gameState.activePlayers[0];
+    } else {
+        gameState.currentPlayer = gameState.selectedPlayer;
+    }
     btnStart.disabled = true;
     btnRestart.disabled = false;
     
@@ -350,7 +389,7 @@ function restartGame() {
     // Reset game state
     gameState.isStarted = false;
     gameState.currentPlayer = gameState.selectedPlayer;
-    gameState.scores = { blue: 0, red: 0 };
+    gameState.scores = { blue: 0, red: 0, green: 0, black: 0 };
     
     // Recreate the board
     createGameBoard();
@@ -372,14 +411,10 @@ function selectPlayer(color) {
     gameState.selectedPlayer = color;
     gameState.currentPlayer = color;
     
-    // Update button states
-    if (color === 'blue') {
-        btnBlue.classList.add('active');
-        btnRed.classList.remove('active');
-    } else {
-        btnRed.classList.add('active');
-        btnBlue.classList.remove('active');
-    }
+    // Update button states (clear all then add active to selected)
+    document.querySelectorAll('.player-btn').forEach(b => b.classList.remove('active'));
+    const btn = document.getElementById('btn' + (color.charAt(0).toUpperCase() + color.slice(1)));
+    if (btn) btn.classList.add('active');
     
     updateDisplay();
 }
@@ -391,12 +426,15 @@ function updateDisplay() {
     // Update scores
     scoreBlue.textContent = gameState.scores.blue;
     scoreRed.textContent = gameState.scores.red;
+    if (scoreGreen) scoreGreen.textContent = gameState.scores.green || 0;
+    if (scoreBlack) scoreBlack.textContent = gameState.scores.black || 0;
     
     // Update current turn indicator
     currentTurn.className = `current-turn turn-${gameState.currentPlayer}`;
     const avatarUrl = gameState.avatars[gameState.currentPlayer];
     const avatarHtml = avatarUrl ? `<img src="${avatarUrl}" class="avatar-img me-2"/>` : `<i class="bi bi-circle-fill me-2"></i>`;
-    currentTurn.innerHTML = `${avatarHtml}${gameState.currentPlayer === 'blue' ? 'Azul' : 'Vermelho'}`;
+    const label = PLAYER_LABELS[gameState.currentPlayer] || gameState.currentPlayer;
+    currentTurn.innerHTML = `${avatarHtml}${label}`;
     // Update cursor avatar appearance when turn changes
     updateCursorAvatarAppearance();
 }
@@ -407,7 +445,7 @@ function createCursorAvatar() {
     const el = document.createElement('div');
     el.id = 'cursorAvatar';
     el.style.display = 'none';
-    el.innerHTML = `<div class="cursor-avatar-inner"><img class="cursor-avatar-img" src="" alt="avatar"></div>`;
+    el.innerHTML = `<div class="cursor-avatar-inner"><img class="cursor-avatar-img" src="" alt="avatar"><div class="cursor-avatar-bar"></div></div>`;
     document.body.appendChild(el);
     updateCursorAvatarAppearance();
 }
@@ -417,20 +455,29 @@ function updateCursorAvatarAppearance() {
     if (!el) return;
     const img = el.querySelector('.cursor-avatar-img');
     const inner = el.querySelector('.cursor-avatar-inner');
-    const color = gameState.currentPlayer === 'blue' ? getComputedStyle(document.documentElement).getPropertyValue('--line-blue').trim() : getComputedStyle(document.documentElement).getPropertyValue('--line-red').trim();
+    const bar = el.querySelector('.cursor-avatar-bar');
+    const colorMap = {
+        blue: getComputedStyle(document.documentElement).getPropertyValue('--line-blue').trim() || '#3a7bd5',
+        red: getComputedStyle(document.documentElement).getPropertyValue('--line-red').trim() || '#ff4b2b',
+        green: getComputedStyle(document.documentElement).getPropertyValue('--line-green').trim() || '#2ca14b',
+        black: getComputedStyle(document.documentElement).getPropertyValue('--line-black').trim() || '#2b2b2b'
+    };
+    const color = colorMap[gameState.currentPlayer] || colorMap.blue;
     const avatarUrl = gameState.avatars[gameState.currentPlayer];
     if (avatarUrl) {
         img.src = avatarUrl;
         img.style.display = '';
         inner.classList.remove('no-avatar');
-        inner.style.borderColor = color || (gameState.currentPlayer === 'blue' ? '#3a7bd5' : '#ff4b2b');
+        inner.style.borderColor = color;
+        if (bar) bar.style.background = color;
     } else {
         // No avatar: use colored circle visual
         img.src = '';
         img.style.display = 'none';
         inner.classList.add('no-avatar');
-        inner.style.borderColor = color || (gameState.currentPlayer === 'blue' ? '#3a7bd5' : '#ff4b2b');
-        inner.style.background = color || (gameState.currentPlayer === 'blue' ? 'rgba(58,123,213,0.9)' : 'rgba(255,75,43,0.9)');
+        inner.style.borderColor = color;
+        inner.style.background = color;
+        if (bar) bar.style.background = color;
     }
 }
 
@@ -516,6 +563,47 @@ function updateGridConfig() {
 }
 
 /**
+ * Set active players count and update UI
+ */
+function setPlayerCount(count) {
+    const order = ['blue','red','green','black'];
+    gameState.activePlayers = order.slice(0, count);
+    // Show/hide scoreboard entries and player-select blocks
+    updatePlayerUIVisibility();
+    // Ensure selected/current player valid
+    if (!gameState.activePlayers.includes(gameState.selectedPlayer)) {
+        gameState.selectedPlayer = gameState.activePlayers[0];
+    }
+    updateDisplay();
+}
+
+function updatePlayerUIVisibility(){
+    // scoreboard
+    const greenScore = document.querySelector('.score-green');
+    const blackScore = document.querySelector('.score-black');
+    if (greenScore) greenScore.style.display = gameState.activePlayers.includes('green') ? '' : 'none';
+    if (blackScore) blackScore.style.display = gameState.activePlayers.includes('black') ? '' : 'none';
+    // player-select blocks
+    document.querySelectorAll('.player-select').forEach(node => {
+        const color = node.dataset.color;
+        if (!color) return;
+        node.style.display = gameState.activePlayers.includes(color) ? '' : 'none';
+    });
+    // ensure score values exist
+    if (!gameState.scores.green) gameState.scores.green = 0;
+    if (!gameState.scores.black) gameState.scores.black = 0;
+    // adjust scoreboard layout for 3-4 players
+    const scoreBoard = document.querySelector('.score-board');
+    if (scoreBoard) {
+        if (gameState.activePlayers.length >= 3) {
+            scoreBoard.classList.add('multi-row');
+        } else {
+            scoreBoard.classList.remove('multi-row');
+        }
+    }
+}
+
+/**
  * Update game status message
  */
 function updateStatus(message, type = 'info') {
@@ -536,3 +624,4 @@ window.updatePointsPerSquare = updatePointsPerSquare;
 window.updateGridConfig = updateGridConfig;
 window.handleAvatarFile = handleAvatarFile;
 window.applyAvatarToUI = applyAvatarToUI;
+window.setPlayerCount = setPlayerCount;

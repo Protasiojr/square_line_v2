@@ -45,7 +45,7 @@
                     <div class="control-section">
                         <h5 class="control-label">Escolha sua cor:</h5>
                         <div class="player-buttons">
-                            <div class="player-select">
+                            <div class="player-select" data-color="blue">
                                 <button id="btnBlue" class="btn player-btn btn-blue active" onclick="selectPlayer('blue')">
                                     <i class="bi bi-circle-fill me-2"></i>Azul
                                 </button>
@@ -53,12 +53,46 @@
                                 <input type="file" id="avatarBlueInput" accept="image/*" style="display:none" onchange="handleAvatarFile(event,'blue')">
                             </div>
 
-                            <div class="player-select">
+                            <div class="player-select" data-color="red">
                                 <button id="btnRed" class="btn player-btn btn-red" onclick="selectPlayer('red')">
                                     <i class="bi bi-circle-fill me-2"></i>Vermelho
                                 </button>
                                 <button type="button" class="btn btn-sm btn-outline-secondary avatar-btn" onclick="document.getElementById('avatarRedInput').click()">Avatar</button>
                                 <input type="file" id="avatarRedInput" accept="image/*" style="display:none" onchange="handleAvatarFile(event,'red')">
+                            </div>
+
+                            <div class="player-select" data-color="black">
+                                <button id="btnBlack" class="btn player-btn btn-black" onclick="selectPlayer('black')">
+                                    <i class="bi bi-circle-fill me-2"></i>Preto
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary avatar-btn" onclick="document.getElementById('avatarBlackInput').click()">Avatar</button>
+                                <input type="file" id="avatarBlackInput" accept="image/*" style="display:none" onchange="handleAvatarFile(event,'black')">
+                            </div>
+
+                            <div class="player-select" data-color="green">
+                                <button id="btnGreen" class="btn player-btn btn-green" onclick="selectPlayer('green')">
+                                    <i class="bi bi-circle-fill me-2"></i>Verde
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary avatar-btn" onclick="document.getElementById('avatarGreenInput').click()">Avatar</button>
+                                <input type="file" id="avatarGreenInput" accept="image/*" style="display:none" onchange="handleAvatarFile(event,'green')">
+                            </div>
+                        </div>
+
+                        <div class="control-section">
+                            <h5 class="control-label">Quantidade de jogadores:</h5>
+                            <div class="player-count">
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="playerCount" id="players2" value="2" checked onchange="setPlayerCount(2)">
+                                    <label class="form-check-label" for="players2">2</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="playerCount" id="players3" value="3" onchange="setPlayerCount(3)">
+                                    <label class="form-check-label" for="players3">3</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="playerCount" id="players4" value="4" onchange="setPlayerCount(4)">
+                                    <label class="form-check-label" for="players4">4</label>
+                                </div>
                             </div>
                         </div>
                         </div>
@@ -112,6 +146,25 @@
                                 <div class="score-info">
                                     <span class="score-label">Vermelho</span>
                                     <span id="scoreRed" class="score-value">0</span>
+                                </div>
+                            </div>
+                            <div class="score-divider"> </div>
+                            <div class="score-item score-green" style="display:none">
+                                <div class="score-icon">
+                                    <i class="bi bi-circle-fill"></i>
+                                </div>
+                                <div class="score-info">
+                                    <span class="score-label">Verde</span>
+                                    <span id="scoreGreen" class="score-value">0</span>
+                                </div>
+                            </div>
+                            <div class="score-item score-black" style="display:none">
+                                <div class="score-icon">
+                                    <i class="bi bi-circle-fill"></i>
+                                </div>
+                                <div class="score-info">
+                                    <span class="score-label">Preto</span>
+                                    <span id="scoreBlack" class="score-value">0</span>
                                 </div>
                             </div>
                         </div>
