@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Square Line V2 - Jogo de Pontos e Linhas">
+    <title>Square Line V2 - Jogo</title>
+    
+    <!-- Bootstrap 5 CSS via CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    
+    <!-- Bootstrap Icons via CDN -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-gradient">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-grid-3x3-gap-fill me-2"></i>Square Line V2
+            </a>
+            <span class="navbar-text ms-auto">
+                <i class="bi bi-controller me-2"></i>Jogo de Pontos e Linhas
+            </span>
+        </div>
+    </nav>
+
+    <!-- Main Game Container -->
+    <div class="container-fluid game-container">
+        <div class="row h-100">
+            <!-- Sidebar -->
+            <div class="col-lg-3 col-md-4 sidebar">
+                <div class="sidebar-content">
+                    <h4 class="sidebar-title">
+                        <i class="bi bi-gear-fill me-2"></i>Controles
+                    </h4>
+                    
+                    <!-- Player Selection -->
+                    <div class="control-section">
+                        <h5 class="control-label">Escolha sua cor:</h5>
+                        <div class="player-buttons">
+                            <button id="btnBlue" class="btn player-btn btn-blue active" onclick="selectPlayer('blue')">
+                                <i class="bi bi-circle-fill me-2"></i>Azul
+                            </button>
+                            <button id="btnRed" class="btn player-btn btn-red" onclick="selectPlayer('red')">
+                                <i class="bi bi-circle-fill me-2"></i>Vermelho
+                            </button>
+                        </div>
+                        </div>
+    
+                        <!-- Score Display -->
+                    <div class="control-section">
+                        <h5 class="control-label">Pontos por quadrado:</h5>
+                        <div class="points-input">
+                            <input type="number" id="pointsPerSquare" class="form-control" value="5" min="1" max="10" onchange="updatePointsPerSquare()">
+                        </div>
+                    </div>
+
+                    <!-- Grid Configuration -->
+                    <div class="control-section">
+                        <h5 class="control-label">Configuração da Grade:</h5>
+                        <div class="grid-config">
+                            <div class="config-item">
+                                <label for="gridColumns" class="config-label">Colunas:</label>
+                                <input type="number" id="gridColumns" class="form-control" value="10" min="3" max="15" onchange="updateGridConfig()">
+                            </div>
+                            <div class="config-item">
+                                <label for="gridRows" class="config-label">Linhas:</label>
+                                <input type="number" id="gridRows" class="form-control" value="10" min="3" max="15" onchange="updateGridConfig()">
+                            </div>
+                            <div class="config-item">
+                                <button class="btn btn-game" onclick="updateGridConfig()">
+                                    <i class="bi bi-check-lg me-2"></i>Aplicar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grid Configuration -->
+                    <div class="control-section">
+                        <h5 class="control-label">Configuração da Grade:</h5>
+                        <div class="grid-config">
+                            <div class="config-item">
+                                <label for="gridColumns" class="config-label">Colunas:</label>
+                                <input type="number" id="gridColumns" class="form-control" value="10" min="3" max="15" onchange="updateGridConfig()">
+                            </div>
+                            <div class="config-item">
+                                <label for="gridRows" class="config-label">Linhas:</label>
+                                <input type="number" id="gridRows" class="form-control" value="10" min="3" max="15" onchange="updateGridConfig()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Score Display -->
+                    <div class="control-section">
+                        <h5 class="control-label">Placar:</h5>
+                        <div class="score-board">
+                            <div class="score-item score-blue">
+                                <div class="score-icon">
+                                    <i class="bi bi-circle-fill"></i>
+                                </div>
+                                <div class="score-info">
+                                    <span class="score-label">Azul</span>
+                                    <span id="scoreBlue" class="score-value">0</span>
+                                </div>
+                            </div>
+                            <div class="score-divider">VS</div>
+                            <div class="score-item score-red">
+                                <div class="score-icon">
+                                    <i class="bi bi-circle-fill"></i>
+                                </div>
+                                <div class="score-info">
+                                    <span class="score-label">Vermelho</span>
+                                    <span id="scoreRed" class="score-value">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Current Turn -->
+                    <div class="control-section">
+                        <h5 class="control-label">Vez do jogador:</h5>
+                        <div id="currentTurn" class="current-turn turn-blue">
+                            <i class="bi bi-circle-fill me-2"></i>Azul
+                        </div>
+                    </div>
+
+                    <!-- Game Controls -->
+                    <div class="control-section">
+                        <div class="game-buttons">
+                            <button id="btnStart" class="btn btn-game btn-start" onclick="startGame()">
+                                <i class="bi bi-play-fill me-2"></i>Iniciar Jogo
+                            </button>
+                            <button id="btnRestart" class="btn btn-game btn-restart" onclick="restartGame()" disabled>
+                                <i class="bi bi-arrow-clockwise me-2"></i>Recomeçar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Game Status -->
+                    <div class="control-section">
+                        <div id="gameStatus" class="game-status">
+                            <i class="bi bi-info-circle me-2"></i>Clique em "Iniciar Jogo" para começar
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Board -->
+            <div class="col-lg-9 col-md-8 game-board-container">
+                <div class="game-board-wrapper">
+                    <div id="gameBoard" class="game-board">
+                        <!-- Game board will be generated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Winner Modal -->
+    <div class="modal fade" id="winnerModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-trophy-fill me-2 text-warning"></i>Fim de Jogo!
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <div id="winnerContent" class="winner-content">
+                        <!-- Winner content will be inserted here -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                    <button type="button" class="btn btn-primary" onclick="restartGame(); bootstrap.Modal.getInstance(document.getElementById('winnerModal')).hide();">
+                        <i class="bi bi-arrow-clockwise me-2"></i>Jogar Novamente
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    
+    <!-- Custom JavaScript -->
+    <script src="js/script.js"></script>
+</body>
+</html>
